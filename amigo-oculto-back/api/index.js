@@ -41,6 +41,14 @@ function validName(value) {
   return typeof value === "string" && Boolean(value.trim()) && value.length <= 255;
 }
 
+function shortResultCode(person, key) {
+  // Four bytes locate the participant; the 96-bit tag proves access to their current result link.
+  const id = Buffer.alloc(4);
+  id.writeUInt32BE(person.id);
+  const tag = crypto.createHmac("sha256", key).update(id).update(person.hash).digest().subarray(0, 12);
+  return Buffer.concat([id, tag]).toString("base64url");
+}
+
 async function whilePreparing(action) {
   return sequelize.transaction(async (transaction) => {
     const people = await Pessoa.findAll({
@@ -66,7 +74,11 @@ router.get("/", safeRoute(async (req, res) => {
       })
     : await Pessoa.findAll();
 
-  return res.json(results);
+  const { resultLinkKey, resultLinkOrigin } = req.app.locals;
+  return res.json(results.map((person) => {
+    const shortResultPath = `/r/${shortResultCode(person, resultLinkKey)}`;
+    return { ...person.toJSON(), shortResultUrl: resultLinkOrigin ? resultLinkOrigin + shortResultPath : shortResultPath };
+  }));
 }));
 
 router.post("/", safeRoute(async (req, res) => {
@@ -218,27 +230,44 @@ async function drawEvent(req, res) {
 // POST is the browser-facing mutation. Keep GET for older clients with Origin + CSRF.
 router.route("/sorteia").post(drawEvent).get(drawEvent);
 
-router.get("/u/:hash", async (req, res) => {
-  try {
-    let { hash } = req.params;
-    // Compact links encode the same 32 bytes as the stored hexadecimal hash.
-    if (/^[A-Za-z0-9_-]{43}$/.test(hash)) {
-      const bytes = Buffer.from(hash, "base64url");
-      if (bytes.toString("base64url") !== hash) return res.status(404).send("Link não encontrado.");
-      hash = bytes.toString("hex");
+function publicResult(findPerson) {
+  return async (req, res) => {
+    try {
+      const pessoa = await findPerson(req);
+      if (!pessoa) return res.status(404).send("Link não encontrado.");
+
+      const escolhido = await Par.findOne({ where: { id_retira: pessoa.id } });
+      if (!escolhido) return res.render("resultado", { pessoa, dados_escolhido: null });
+
+      const dados_escolhido = await Pessoa.findOne({ where: { id: escolhido.id_escolhido } });
+      if (!dados_escolhido) return res.status(404).send("Resultado não encontrado.");
+      return res.render("resultado", { pessoa, dados_escolhido });
+    } catch (_error) {
+      return res.status(500).send("Não foi possível consultar o resultado.");
     }
-    const pessoa = await Pessoa.findOne({ where: { hash } });
-    if (!pessoa) return res.status(404).send("Link não encontrado.");
+  };
+}
 
-    const escolhido = await Par.findOne({ where: { id_retira: pessoa.id } });
-    if (!escolhido) return res.render("resultado", { pessoa, dados_escolhido: null });
-
-    const dados_escolhido = await Pessoa.findOne({ where: { id: escolhido.id_escolhido } });
-    if (!dados_escolhido) return res.status(404).send("Resultado não encontrado.");
-    return res.render("resultado", { pessoa, dados_escolhido });
-  } catch (_error) {
-    return res.status(500).send("Não foi possível consultar o resultado.");
+router.get("/u/:hash", publicResult(async (req) => {
+  let { hash } = req.params;
+  if (/^[A-Za-z0-9_-]{43}$/.test(hash)) {
+    const bytes = Buffer.from(hash, "base64url");
+    if (bytes.toString("base64url") !== hash) return null;
+    hash = bytes.toString("hex");
   }
-});
+  return Pessoa.findOne({ where: { hash } });
+}));
+
+router.get("/r/:code", publicResult(async (req) => {
+  const { code } = req.params;
+  if (!/^[A-Za-z0-9_-]{22}$/.test(code)) return null;
+  const bytes = Buffer.from(code, "base64url");
+  if (bytes.toString("base64url") !== code) return null;
+
+  const person = await Pessoa.findByPk(bytes.readUInt32BE());
+  if (!person) return null;
+  const expected = shortResultCode(person, req.app.locals.resultLinkKey);
+  return crypto.timingSafeEqual(Buffer.from(code), Buffer.from(expected)) ? person : null;
+}));
 
 module.exports = router;

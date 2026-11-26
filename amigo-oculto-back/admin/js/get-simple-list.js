@@ -1,12 +1,6 @@
 const tabelaLista = document.querySelector("#lista-pessoas tbody");
 const statusLista = document.querySelector("#listStatus");
 
-function compactResultToken(hash) {
-  if (!/^[a-f0-9]{64}$/.test(hash)) return hash;
-  const bytes = hash.match(/../g).map((byte) => String.fromCharCode(parseInt(byte, 16))).join("");
-  return btoa(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
 async function consultaLista() {
   statusLista.textContent = "Carregando links...";
   try {
@@ -36,7 +30,8 @@ function preencheTabela(pessoas) {
     const linkCell = document.createElement("td");
     linkCell.id = `uLink_${pessoa.id}`;
     const link = document.createElement("a");
-    link.href = `${window.apiDomain}/u/${encodeURIComponent(compactResultToken(pessoa.hash))}`;
+    const resultUrl = pessoa.shortResultUrl || `/u/${encodeURIComponent(pessoa.hash)}`;
+    link.href = new URL(resultUrl, window.apiDomain).href;
     link.textContent = link.href;
     linkCell.append(link);
     const actions = document.createElement("td");

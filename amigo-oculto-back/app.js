@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const { createHmac } = require("crypto");
 const rotas = require("./api");
 const { sequelize } = require("./models");
 const { createAdminAuth } = require("./auth/admin-auth");
@@ -28,6 +29,14 @@ function createApp({ routes = rotas, settings = process.env } = {}) {
   });
 
   const app = express();
+  const resultLinkOrigin = settings.RESULT_LINK_ORIGIN;
+  if (resultLinkOrigin && (!resultLinkOrigin.startsWith("https://") || new URL(resultLinkOrigin).origin !== resultLinkOrigin)) {
+    throw new Error("RESULT_LINK_ORIGIN deve conter somente a origem HTTPS.");
+  }
+  app.locals.resultLinkOrigin = resultLinkOrigin;
+  app.locals.resultLinkKey = createHmac("sha256", settings.SESSION_SECRET)
+    .update("amigo-oculto/short-result-link/v1")
+    .digest();
   app.use(cors({
     origin: auth.frontendOrigin,
     credentials: true,

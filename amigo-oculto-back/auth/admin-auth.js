@@ -152,8 +152,9 @@ function createAdminAuth({
   }
 
   function requireAdminExceptResult(req, res, next) {
-    if (req.method === "GET" && /^\/u\/[^/]+\/?$/.test(req.path)) {
+    if (req.method === "GET" && /^\/(?:u|r)\/[^/]+\/?$/.test(req.path)) {
       res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Referrer-Policy", "no-referrer");
       return next();
     }
     return requireAdmin(req, res, next);

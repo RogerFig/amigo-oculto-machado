@@ -55,6 +55,8 @@ Como os serviços podem ter diretórios-raiz distintos no Render, o painel é em
 
 Localmente, a interface original em `http://localhost:8080/login.html` continua funcionando. A cópia também pode ser aberta diretamente em `http://localhost:3000/admin/login.html` com o mesmo `.env` local. `ADMIN_ORIGIN` é opcional e permite configurar uma origem própria da API; por padrão, o backend reconhece as origens conhecidas de desenvolvimento/Render. Não inclua senha no frontend.
 
+Na **Listagem e links**, o botão de copiar usa a URL individual `/r/<código>`. Em produção, para encurtar também o domínio, aponte um domínio curto para o serviço da API e configure `RESULT_LINK_ORIGIN` com a origem HTTPS (por exemplo, `https://ao.exemplo.com`, sem barra final). Sem essa variável, o painel usa a origem da API. Os links `/u/...` continuam válidos. Rotacionar `SESSION_SECRET` invalida os links `/r/...` já distribuídos; rotacionar o token de um participante invalida o link curto dele.
+
 ## Render (produção)
 
 Configure os valores de produção no Environment do serviço backend no Render, não em arquivos do repositório. Mantenha os valores de banco (`DB_DIALECT`, `DB_HOST`, `DB_PORT`, `DATABASE`, `DB_USER`, `DB_PASSWORD`) e os segredos (`ADMIN_PASSWORD`, `SESSION_SECRET`) de produção que já estão configurados. Confirme também:

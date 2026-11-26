@@ -3,11 +3,13 @@ const assert = require("node:assert/strict");
 const { once } = require("node:events");
 const express = require("express");
 const { createApp } = require("../app");
+const { Pessoa, Par } = require("../models");
+const apiRoutes = require("../api");
 
 const ORIGIN = "http://localhost:8080";
 const PASSWORD = "test-admin-password-not-real";
 
-async function withServer(run, overrides = {}) {
+async function withServer(run, overrides = {}, routeOverride) {
   const routes = express.Router();
   let writes = 0;
   routes.get("/", (_req, res) => res.json([{ id: 1, hash: "private-test-hash" }]));
@@ -28,7 +30,7 @@ async function withServer(run, overrides = {}) {
     AUTH_COOKIE_SECURE: "false",
     ...overrides,
   };
-  const app = createApp({ routes, settings });
+  const app = createApp({ routes: routeOverride || routes, settings });
   const server = app.listen(0, "127.0.0.1");
   try {
     await once(server, "listening");
@@ -70,6 +72,48 @@ test("HTTP: anonymous admin endpoints deny access before any route is executed; 
     assert.equal(result.status, 200);
     assert.deepEqual(await result.json(), { result: "individual-link" });
   });
+});
+
+test("HTTP: the admin receives a short URL that opens the result directly", async () => {
+  const person = { id: 7, nome_completo: "Pessoa fictícia", hash: "ab".repeat(32) };
+  const originalFindAll = Pessoa.findAll;
+  const originalFindByPk = Pessoa.findByPk;
+  const originalFindPair = Par.findOne;
+  Pessoa.findAll = async () => [{ ...person, toJSON: () => ({ ...person }) }];
+  Pessoa.findByPk = async (id) => id === person.id ? person : null;
+  Par.findOne = async () => null;
+  const shortOrigin = "https://ao.example";
+
+  try {
+    await withServer(async ({ url }) => {
+      const login = await fetch(url + "/auth/login", {
+        method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+        body: JSON.stringify({ password: PASSWORD }),
+      });
+      assert.equal(login.status, 200);
+      const cookie = login.headers.get("set-cookie").split(";")[0];
+      const listing = await fetch(url + "/", { headers: { Cookie: cookie } });
+      const [{ shortResultUrl }] = await listing.json();
+      const link = new URL(shortResultUrl);
+      assert.equal(link.origin, shortOrigin);
+      assert.match(link.pathname, /^\/r\/[A-Za-z0-9_-]{22}$/);
+
+      const resultUrl = url + link.pathname;
+      const result = await fetch(resultUrl, { redirect: "manual" });
+      assert.equal(result.status, 200);
+      assert.equal(result.headers.get("location"), null);
+      assert.equal(result.headers.get("cache-control"), "no-store");
+      assert.match(await result.text(), /Pessoa fictícia/);
+      assert.equal((await fetch(resultUrl, { method: "POST" })).status, 401);
+
+      person.hash = "cd".repeat(32);
+      assert.equal((await fetch(resultUrl)).status, 404);
+    }, { RESULT_LINK_ORIGIN: shortOrigin }, apiRoutes);
+  } finally {
+    Pessoa.findAll = originalFindAll;
+    Pessoa.findByPk = originalFindByPk;
+    Par.findOne = originalFindPair;
+  }
 });
 
 test("HTTP: login, session, CSRF, allowed and foreign origins, logout", async () => {
