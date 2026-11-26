@@ -128,3 +128,15 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# macOS metadata
+.DS_Store
+
+# Browser test artifacts
+amigo-oculto-web/test-results/
+amigo-oculto-web/test-results-connected/
+amigo-oculto-web/playwright-report/
+amigo-oculto-web/dist-connected/
+amigo-oculto-api/.local-mail/
+amigo-oculto-api/.browser-test-mail/
+amigo-oculto-api/.email-test-mail-*/
