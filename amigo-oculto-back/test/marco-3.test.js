@@ -168,6 +168,32 @@ test("public results handle unknown links, pending drawings and completed drawin
   });
 });
 
+test("compact and hexadecimal links resolve to the same public result", async () => {
+  const hash = "fbff".repeat(16);
+  const compact = Buffer.from(hash, "hex").toString("base64url");
+  const lookups = [];
+  await withMocks([
+    [Pessoa, "findOne", async ({ where }) => {
+      lookups.push(where.hash);
+      return where.hash === hash ? { id: 1, nome_completo: "Participante fictício" } : null;
+    }],
+    [Par, "findOne", async () => null],
+  ], async () => {
+    const original = response();
+    const shortened = response();
+    await result({ params: { hash } }, original);
+    await result({ params: { hash: compact } }, shortened);
+    assert.equal(original.statusCode, 200);
+    assert.equal(shortened.statusCode, 200);
+    assert.equal(shortened.body, original.body);
+
+    const invalid = response();
+    await result({ params: { hash: compact.slice(0, -1) + "9" } }, invalid);
+    assert.equal(invalid.statusCode, 404);
+    assert.deepEqual(lookups, [hash, hash]);
+  });
+});
+
 test("admin draw button shows a useful error and does not navigate after an impossible draw", async () => {
   const buttons = new Map();
   const messages = [];

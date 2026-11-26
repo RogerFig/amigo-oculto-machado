@@ -67,6 +67,7 @@ function render(file, people, restrictions = []) {
   };
   const context = {
     document,
+    btoa,
     window: { apiDomain: "https://amigo-oculto-back.onrender.com", apiFetch: () => new Promise(() => {}) },
     domain: "https://amigo-oculto-back.onrender.com",
     navigator: {}, console: { warn() {}, error() {} },
@@ -136,11 +137,15 @@ test("list navigation and copy work on both button and icon, with fallback and f
   const html = readFileSync(join(scripts, "../index.html"), "utf8");
   assert.match(html, /href="listagem\.html"[^>]*>Listagem e links<\/a>/);
 
-  const table = render("get-simple-list.js", [{ id: 7, nome_completo: "Teste", nick: "T", hash: "abc" }]);
+  const hash = "fbff".repeat(16);
+  const table = render("get-simple-list.js", [{ id: 7, nome_completo: "Teste", nick: "T", hash }]);
   const row = table.children[0];
   const button = row.children[4].children[0];
   const icon = button.children[0];
   const url = row.children[3].children[0].href;
+  const token = Buffer.from(hash, "hex").toString("base64url");
+  assert.equal(url, `https://amigo-oculto-back.onrender.com/u/${token}`);
+  assert.equal(token.length, 43);
   const copied = [];
   table.testContext.navigator.clipboard = { writeText: async (value) => copied.push(value) };
   await table.listeners.click({ target: icon });

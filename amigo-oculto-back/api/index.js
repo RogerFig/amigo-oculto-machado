@@ -220,7 +220,14 @@ router.route("/sorteia").post(drawEvent).get(drawEvent);
 
 router.get("/u/:hash", async (req, res) => {
   try {
-    const pessoa = await Pessoa.findOne({ where: { hash: req.params.hash } });
+    let { hash } = req.params;
+    // Compact links encode the same 32 bytes as the stored hexadecimal hash.
+    if (/^[A-Za-z0-9_-]{43}$/.test(hash)) {
+      const bytes = Buffer.from(hash, "base64url");
+      if (bytes.toString("base64url") !== hash) return res.status(404).send("Link não encontrado.");
+      hash = bytes.toString("hex");
+    }
+    const pessoa = await Pessoa.findOne({ where: { hash } });
     if (!pessoa) return res.status(404).send("Link não encontrado.");
 
     const escolhido = await Par.findOne({ where: { id_retira: pessoa.id } });
