@@ -1,114 +1,195 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
-    <!-- Required meta tags -->
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, shrink-to-fit=no"
-    />
-
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-      integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
-      crossorigin="anonymous"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Amigo Oculto · Família Machado</title>
     <style>
+      :root {
+        color-scheme: light;
+        --paper: #f0f3ff;
+        --ink: #192749;
+        --berry: #98364f;
+        --envelope: #edc898;
+        --fold: #ffe6bc;
+        --card: #fffdfa;
+        font-family: system-ui, sans-serif;
+        color: var(--ink);
+        background-color: var(--paper);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
       body {
-        background-color: rgb(233, 243, 247);
-        background-size: auto;
-        font-family: roboto;
+        display: grid;
+        place-items: center;
+        min-block-size: 100vh;
+        min-block-size: 100svh;
+        margin: 0;
+        padding: clamp(1.25rem, 5vw, 3rem);
+        background-image: radial-gradient(#19274920 0.65px, transparent 0.65px);
+        background-size: 14px 14px;
+        line-height: 1.5;
       }
 
-      .footer {
-        position: absolute;
-        bottom: 0;
-        width: 100%;
-        /* Set the fixed height of the footer here */
-        height: 40px;
-        line-height: 40px;
-        /* Vertically center the text there */
-        background-color: #f5f5f5;
+      .mail {
+        inline-size: min(100%, 32rem);
+        text-align: center;
+        overflow-wrap: anywhere;
       }
 
-      .container {
-        margin-bottom: 10pt;
+      .family {
+        margin: 0 0 0.75rem;
+        font-weight: 650;
+        color: var(--berry);
       }
 
-      .footer > .container {
-        padding-right: 15px;
-        padding-left: 15px;
+      h1, .recipient {
+        margin: 0;
+        font-family: Georgia, serif;
+        font-weight: 700;
       }
+
       h1 {
-        font-weight: bold;
+        font-size: clamp(2.5rem, 10vw, 4.75rem);
+        line-height: 1.05;
+        letter-spacing: -0.05em;
+        text-wrap: balance;
+      }
+
+      .greeting {
+        margin: 0.85rem 0 0;
+        font-size: clamp(1.05rem, 3vw, 1.2rem);
+      }
+
+      .envelope {
+        display: block;
+        inline-size: min(100%, 18rem);
+        block-size: auto;
+        margin: 0.6rem auto 0;
+        overflow: visible;
+        filter: drop-shadow(0 0.65rem 0.55rem #19274926);
+      }
+
+      .flap {
+        transform-origin: 50% 37.5%;
+        transition: transform 320ms ease;
+      }
+
+      .seal { transition: opacity 160ms ease; }
+
+      .mail:has(.reveal[open]) .flap { transform: scaleY(-1); }
+      .mail:has(.reveal[open]) .seal { opacity: 0; }
+
+      .reveal { margin-top: 0.65rem; }
+
+      .reveal summary {
+        display: block;
+        inline-size: fit-content;
+        max-inline-size: 100%;
+        min-block-size: 3rem;
+        margin-inline: auto;
+        padding: 0.75rem 1.25rem;
+        border: 1px solid var(--berry);
+        border-radius: 0.45rem;
+        background: var(--berry);
+        color: white;
+        cursor: pointer;
+        font-weight: 700;
+        list-style: none;
+      }
+
+      .reveal summary::-webkit-details-marker { display: none; }
+      .reveal summary:hover { background: #7b2940; }
+      .reveal summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+      .close-label,
+      .reveal[open] .open-label { display: none; }
+
+      .reveal[open] .close-label { display: inline; }
+
+      .reveal[open] summary {
+        background: transparent;
+        color: var(--berry);
+      }
+
+      .result-card {
+        margin: 1.05rem 0 0;
+        padding: clamp(1.15rem, 5vw, 2rem);
+        border: 1px solid #19274926;
+        border-block-start: 4px solid var(--berry);
+        border-radius: 0.25rem;
+        background: var(--card);
+        box-shadow: 0 0.6rem 1.25rem #19274915;
+      }
+
+      .reveal[open] .result-card { animation: unfold 350ms ease-out both; }
+
+      @keyframes unfold {
+        from { opacity: 0; transform: translateY(-0.6rem); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .result-card p { margin: 0 0 0.4rem; }
+
+      .recipient {
+        font-size: clamp(1.7rem, 7vw, 2.8rem);
+        line-height: 1.12;
+        text-wrap: balance;
+      }
+
+      .pending {
+        max-inline-size: 23rem;
+        margin: 0.8rem auto 0;
+      }
+
+      .pending p { margin: 0.3rem 0 0; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .flap, .seal { transition: none; }
+        .reveal[open] .result-card { animation: none; }
       }
     </style>
-    <title>Amigo Oculto</title>
   </head>
-
   <body>
-    <div class="container bg-body-tertiary p-5 rounded mt-3" align="center">
-      <div class="row align-items-center">
-        <div class="col align-self-center">
-          <% if (locals.mensagem) { %>
-          <div class="alert alert-primary" role="alert"><%= mensagem %></div>
-          <% } %>
+    <main class="mail">
+      <header>
+        <p class="family">Família Machado</p>
+        <h1>Amigo Oculto</h1>
+        <p class="greeting">Olá, <strong><%= pessoa.nome_completo %></strong>!</p>
+      </header>
+      <% if (locals.mensagem) { %>
+        <p role="status"><%= mensagem %></p>
+      <% } %>
 
-          <h1>Amigo Oculto</h1>
-          <br />
-          <h3>
-            Olá,
-            <span style="font-weight: bold"><%= pessoa.nome_completo %></span>!!
-            <p>Bem Vindo ao Amigo Oculto da Família Machado</p>
-          </h3>
-          <% if (dados_escolhido) { %>
-          <h5>Clique no botão abaixo para revelar seu amigo oculto!</h5>
-          <p class="d-inline-flex gap-1">
-            <!-- <div class="alert alert-success" role="alert">Lembre-se de guardar o resultado! Após sair da página você não terá mais acesso a ele!</div> -->
-            <button
-              class="btn btn-success"
-              type="button"
-              data-bs-toggle="collapse"
-              data-bs-target="#collapseExample"
-              aria-expanded="false"
-              aria-controls="collapseExample"
-            >
-              Revelar amigo oculto!
-            </button>
-          </p>
-          <div class="collapse" id="collapseExample">
-            <div class="card card-body">
-              <h4>Resultado:</h4>
-              <h5>Seu amigo oculto é:</h5>
-              <h3
-                style="font-weight: bold"
-                class="alert alert-primary"
-                role="alert"
-              >
-                <%= dados_escolhido.nome_completo %>
-              </h3>
-            </div>
-          </div>
-          <% } else { %>
-          <div class="alert alert-info" role="status">O sorteio ainda não foi realizado. Volte mais tarde.</div>
-          <% } %>
+      <svg class="envelope" viewBox="0 0 280 160" aria-hidden="true" focusable="false">
+        <rect x="16" y="60" width="248" height="89" rx="7" fill="var(--envelope)" />
+        <path d="M20 143 140 80l120 63" fill="none" stroke="#c29169" stroke-width="1.5" />
+        <path class="flap" d="M17 60h246L147 116a16 16 0 0 1-14 0Z" fill="var(--fold)" stroke="#c29169" stroke-width="1.5" />
+        <g class="seal">
+          <circle cx="140" cy="108" r="17" fill="var(--berry)" />
+          <path d="M136 105h8v8h-8zM140 105v8m-5-8h10m-5 0c-5 0-5-5-2.5-4 1.5.5 2.5 4 2.5 4s1-3.5 2.5-4c2.5-1 2.5 4-2.5 4Z"
+            fill="none" stroke="var(--card)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      </svg>
+
+      <% if (dados_escolhido) { %>
+        <details class="reveal">
+          <summary>
+            <span class="open-label">Revelar meu amigo oculto</span>
+            <span class="close-label">Fechar cartão</span>
+          </summary>
+          <section class="result-card" aria-labelledby="recipient-name">
+            <p>Você tirou</p>
+            <h2 class="recipient" id="recipient-name"><%= dados_escolhido.nome_completo %></h2>
+          </section>
+        </details>
+      <% } else { %>
+        <div class="pending">
+          <strong>O sorteio ainda não foi realizado.</strong>
+          <p>Volte mais tarde por este mesmo link.</p>
         </div>
-      </div>
-    </div>
-    <script
-      src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
-      integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r"
-      crossorigin="anonymous"
-    ></script>
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.min.js"
-      integrity="sha384-BBtl+eGJRgqQAUMxJ7pMwbEyER4l1g+O15P+16Ep7Q9Q+zqX6gSbd85u4mG4QzX+"
-      crossorigin="anonymous"
-    ></script>
+      <% } %>
+    </main>
   </body>
 </html>

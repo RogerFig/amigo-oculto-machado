@@ -152,14 +152,14 @@ test("public results handle unknown links, pending drawings and completed drawin
     await result({ params: { hash: "valid" } }, pending);
     assert.equal(pending.statusCode, 200);
     assert.match(pending.body, /sorteio ainda não foi realizado/);
-    assert.doesNotMatch(pending.body, /Revelar amigo oculto!/);
+    assert.doesNotMatch(pending.body, /Revelar meu amigo oculto/);
     assert.doesNotMatch(pending.body, /<script>alert/);
     pair = { id_escolhido: 2 };
     recipient = { nome_completo: "Destinatário" };
     const complete = response();
     await result({ params: { hash: "valid" } }, complete);
     assert.equal(complete.statusCode, 200);
-    assert.match(complete.body, /Revelar amigo oculto!/);
+    assert.match(complete.body, /Revelar meu amigo oculto/);
     assert.match(complete.body, /Destinatário/);
     recipient = null;
     const broken = response();
