@@ -151,7 +151,9 @@ test("public results handle unknown links, pending drawings and completed drawin
     const pending = response();
     await result({ params: { hash: "valid" } }, pending);
     assert.equal(pending.statusCode, 200);
-    assert.match(pending.body, /sorteio ainda não foi realizado/);
+    assert.match(pending.body, /O sorteio será às/);
+    assert.match(pending.body, /datetime="2026-11-28T23:30:00-03:00"/);
+    assert.match(pending.body, /role="timer"/);
     assert.doesNotMatch(pending.body, /Revelar meu amigo oculto/);
     assert.doesNotMatch(pending.body, /<script>alert/);
     pair = { id_escolhido: 2 };
@@ -161,6 +163,7 @@ test("public results handle unknown links, pending drawings and completed drawin
     assert.equal(complete.statusCode, 200);
     assert.match(complete.body, /Revelar meu amigo oculto/);
     assert.match(complete.body, /Destinatário/);
+    assert.doesNotMatch(complete.body, /role="timer"/);
     recipient = null;
     const broken = response();
     await result({ params: { hash: "valid" } }, broken);

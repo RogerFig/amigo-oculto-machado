@@ -139,11 +139,60 @@
       }
 
       .pending {
-        max-inline-size: 23rem;
-        margin: 0.8rem auto 0;
+        max-inline-size: 25rem;
+        margin: 1.35rem auto 0;
+        padding: 1rem 1.15rem 0.95rem;
+        border: 1px solid var(--envelope);
+        border-radius: 0.4rem;
+        background: var(--card);
       }
 
-      .pending p { margin: 0.3rem 0 0; }
+      .pending h2 {
+        margin: 0;
+        font-size: 1.15rem;
+        line-height: 1.3;
+      }
+
+      .draw-time { display: block; }
+
+      .draw-hour {
+        display: block;
+        margin-block: 0.2rem;
+        color: var(--berry);
+        font-family: Georgia, serif;
+        font-size: clamp(3rem, 13vw, 4.75rem);
+        font-weight: 700;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .countdown:not([hidden]) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: 0.35rem;
+        max-inline-size: 19rem;
+        margin: 0.85rem auto 0;
+      }
+
+      .countdown span {
+        padding: 0.35rem 0.15rem;
+        border-radius: 0.25rem;
+        background: var(--paper);
+        font-size: 0.8rem;
+      }
+
+      .countdown strong {
+        display: block;
+        font-size: 1.4rem;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.3;
+      }
+
+      .pending p {
+        margin: 0.75rem 0 0;
+        padding-block-start: 0.7rem;
+        border-block-start: 1px dashed var(--envelope);
+      }
 
       @media (prefers-reduced-motion: reduce) {
         .flap, .seal { transition: none; }
@@ -160,6 +209,22 @@
       </header>
       <% if (locals.mensagem) { %>
         <p role="status"><%= mensagem %></p>
+      <% } %>
+
+      <% if (!dados_escolhido) { %>
+        <section class="pending" aria-labelledby="draw-heading">
+          <h2 id="draw-heading">O sorteio será às</h2>
+          <time class="draw-time" datetime="2026-11-28T23:30:00-03:00">
+            <strong class="draw-hour">23h30</strong>
+            28/11/2026 · horário de Brasília
+          </time>
+          <div class="countdown" role="timer" aria-label="Tempo até o sorteio" hidden>
+            <span><strong id="draw-hours"></strong> horas</span>
+            <span><strong id="draw-minutes"></strong> minutos</span>
+            <span><strong id="draw-seconds"></strong> segundos</span>
+          </div>
+          <p id="draw-message" role="status">Quem será seu amigo oculto? Volte aqui depois do sorteio para descobrir!</p>
+        </section>
       <% } %>
 
       <svg class="envelope" viewBox="0 0 280 160" aria-hidden="true" focusable="false">
@@ -184,12 +249,36 @@
             <h2 class="recipient" id="recipient-name"><%= dados_escolhido.nome_completo %></h2>
           </section>
         </details>
-      <% } else { %>
-        <div class="pending">
-          <strong>O sorteio ainda não foi realizado.</strong>
-          <p>Volte mais tarde por este mesmo link.</p>
-        </div>
       <% } %>
     </main>
+    <% if (!dados_escolhido) { %>
+      <script>
+        const drawTime = Date.parse(document.querySelector(".draw-time").dateTime);
+        const countdown = document.querySelector(".countdown");
+        const hours = document.getElementById("draw-hours");
+        const minutes = document.getElementById("draw-minutes");
+        const seconds = document.getElementById("draw-seconds");
+
+        function updateCountdown() {
+          const remaining = Math.ceil((drawTime - Date.now()) / 1000);
+          if (remaining <= 0) {
+            clearInterval(countdownInterval);
+            countdown.hidden = true;
+            document.getElementById("draw-heading").textContent = "Chegou a hora do sorteio!";
+            document.getElementById("draw-message").textContent =
+              "Atualize esta página em instantes para ver se o resultado já saiu.";
+            return;
+          }
+
+          hours.textContent = String(Math.floor(remaining / 3600)).padStart(2, "0");
+          minutes.textContent = String(Math.floor(remaining / 60) % 60).padStart(2, "0");
+          seconds.textContent = String(remaining % 60).padStart(2, "0");
+          countdown.hidden = false;
+        }
+
+        const countdownInterval = setInterval(updateCountdown, 1000);
+        updateCountdown();
+      </script>
+    <% } %>
   </body>
 </html>
