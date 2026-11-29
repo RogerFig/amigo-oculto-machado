@@ -38,7 +38,7 @@ class Element {
   querySelector(selector) {
     for (const child of this.children) {
       if (selector === "a[href]" && child.tagName === "a" && child.href) return child;
-      if (selector === ".toast-body" && child.className === "toast-body") return child;
+      if (selector.startsWith(".") && child.className?.split(" ").includes(selector.slice(1))) return child;
       const found = child.querySelector(selector);
       if (found) return found;
     }
@@ -149,31 +149,32 @@ test("list navigation and copy work on both button and icon, with fallback and f
   assert.match(html, /href="listagem\.html"[^>]*>Listagem e links<\/a>/);
 
   const shortResultUrl = "https://ao.example/r/abcdefghijklmnopqrstuv";
-  const table = render("get-simple-list.js", [{ id: 7, nome_completo: "Teste", nick: "T", hash: "abc", shortResultUrl }]);
+  const table = render("get-simple-list.js", [{ id: 7, nome_completo: "João da Silva", nick: "João", hash: "abc", shortResultUrl }]);
   const row = table.children[0];
   const button = row.children[4].children[0];
   const icon = button.children[0];
   const url = row.children[3].children[0].href;
   assert.equal(url, shortResultUrl);
+  const expectedText = `João da Silva\n${shortResultUrl}`;
   const copied = [];
   table.testContext.navigator.clipboard = { writeText: async (value) => copied.push(value) };
   await table.listeners.click({ target: icon });
   await table.listeners.click({ target: button });
-  assert.deepEqual(copied, [url, url]);
-  assert.equal(table.toast.querySelector(".toast-body").textContent, "Link copiado com sucesso!");
+  assert.deepEqual(copied, [expectedText, expectedText]);
+  assert.equal(table.toast.querySelector(".toast-body").textContent, "Nome e link copiados com sucesso!");
 
   table.testContext.navigator.clipboard = { writeText: async () => { throw Error("blocked"); } };
   table.testContext.document.execCommand = (command) => {
     assert.equal(command, "copy");
-    assert.equal(table.testContext.document.body.children[0].value, url);
+    assert.equal(table.testContext.document.body.children[0].value, expectedText);
     return true;
   };
   await table.listeners.click({ target: icon });
   assert.equal(table.testContext.document.body.children.length, 0);
-  assert.equal(table.toast.querySelector(".toast-body").textContent, "Link copiado com sucesso!");
+  assert.equal(table.toast.querySelector(".toast-body").textContent, "Nome e link copiados com sucesso!");
 
   table.testContext.document.execCommand = () => false;
   await table.listeners.click({ target: icon });
-  assert.match(table.toast.querySelector(".toast-body").textContent, /Selecione e copie/);
+  assert.match(table.toast.querySelector(".toast-body").textContent, /Selecione o nome e o link/);
   assert.equal(table.toast.className, "toast text-bg-danger");
 });
