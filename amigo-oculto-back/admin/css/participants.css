@@ -3,11 +3,11 @@
   overflow-wrap: anywhere;
 }
 
-#lista-pessoas .participant-id {
+#lista-pessoas thead .participant-id {
   width: 3.5rem;
 }
 
-#lista-pessoas .participant-actions {
+#lista-pessoas thead .participant-actions {
   width: 5rem;
 }
 
@@ -35,6 +35,11 @@
 
   #lista-pessoas tbody .participant-name {
     grid-column: 1 / -1;
+  }
+
+  #lista-pessoas tbody .participant-actions {
+    grid-row: 1;
+    grid-column: 2;
   }
 
   #lista-pessoas tbody td[data-label]::before {

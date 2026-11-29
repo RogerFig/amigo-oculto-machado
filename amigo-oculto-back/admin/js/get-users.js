@@ -25,7 +25,7 @@ function preencheTabela(pessoas) {
     heading.scope = "row";
     heading.textContent = pessoa.id;
     const actions = document.createElement("td");
-    actions.className = "text-nowrap";
+    actions.className = "participant-actions text-nowrap";
     const edit = document.createElement("i");
     edit.className = "fas fa-edit fa-lg botao-editar";
     edit.style.marginRight = "4px";
@@ -37,7 +37,7 @@ function preencheTabela(pessoas) {
     remove.style.marginLeft = "4px";
     remove.id = `btnDel_${pessoa.id}`;
     actions.append(edit, remove);
-    row.append(heading, actions);
+    row.append(heading);
     const fields = [
       ["Nome", pessoa.nome_completo],
       ["Nick", pessoa.nick],
@@ -52,6 +52,7 @@ function preencheTabela(pessoas) {
       cell.textContent = value == null ? "" : String(value);
       row.append(cell);
     }
+    row.append(actions);
     tabelaLista.append(row);
   });
 }

@@ -87,8 +87,7 @@ test("admin tables render untrusted names, nicks and hashes as text rather than 
   for (const file of ["get-users.js", "get-simple-list.js", "restricoes.js"]) {
     const table = render(file, people);
     assert.equal(table.children.length, 1, file);
-    const nameColumn = file === "get-users.js" ? 2 : 1;
-    assert.equal(table.children[0].children[nameColumn].textContent, payload, file);
+    assert.equal(table.children[0].children[1].textContent, payload, file);
     assert.ok(table.textContent.includes(payload), file);
   }
   const listing = render("get-simple-list.js", people);
@@ -102,12 +101,14 @@ test("admin tables render untrusted names, nicks and hashes as text rather than 
   assert.equal(label.textContent, ` ${payload}`);
 });
 
-test("the participant table puts actions first and omits the link hash", () => {
+test("the participant table has a header for each cell and omits the link hash", () => {
+  const html = readFileSync(join(scripts, "../index.html"), "utf8");
+  const headers = Array.from(html.matchAll(/<th scope="col"[^>]*>([^<]+)<\/th>/g), ([, label]) => label);
   const hash = "ab".repeat(32);
   const table = render("get-users.js", [{ id: 7, nome_completo: "Teste", nick: "T", hash }]);
   const row = table.children[0];
-  assert.equal(row.children.length, 7);
-  assert.deepEqual(row.children[1].children.map((action) => action.id), ["btnEdt_7", "btnDel_7"]);
+  assert.deepEqual(headers, ["#", ...row.children.slice(1, -1).map((cell) => cell.attributes["data-label"]), "Ações"]);
+  assert.deepEqual(row.children.at(-1).children.map((action) => action.id), ["btnEdt_7", "btnDel_7"]);
   assert.ok(!table.textContent.includes(hash));
 });
 
