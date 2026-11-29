@@ -1,0 +1,45 @@
+#lista-pessoas {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+
+#lista-pessoas .participant-id {
+  width: 3.5rem;
+}
+
+#lista-pessoas .participant-actions {
+  width: 5rem;
+}
+
+@media (max-width: 767.98px) {
+  #lista-pessoas,
+  #lista-pessoas tbody {
+    display: block;
+  }
+
+  #lista-pessoas thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #lista-pessoas tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    text-align: left;
+  }
+
+  #lista-pessoas tbody .participant-name {
+    grid-column: 1 / -1;
+  }
+
+  #lista-pessoas tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 600;
+  }
+}

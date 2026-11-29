@@ -15,6 +15,7 @@
       integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
       crossorigin="anonymous"
     />
+    <link rel="stylesheet" href="css/participants.css" />
   </head>
   <body>
     <nav
@@ -59,25 +60,24 @@
         </button>
       </div>
       <p id="listStatus" role="status" aria-live="polite">Carregando participantes...</p>
-      <div class="table-responsive">
-        <table
-          id="lista-pessoas"
-          class="table table-light table-striped table-hover align-middle"
-        >
-          <thead>
-            <tr class="table-dark">
-              <th scope="col">#</th>
-              <th scope="col">Ações</th>
-              <th scope="col">Nome</th>
-              <th scope="col">Nick</th>
-              <th scope="col">Escolheu</th>
-              <th scope="col">Escolhido</th>
-              <th scope="col">Data</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
+      <table
+        id="lista-pessoas"
+        class="table table-light table-striped table-hover align-middle"
+        role="table"
+      >
+        <thead role="rowgroup">
+          <tr class="table-dark" role="row">
+            <th scope="col" class="participant-id">#</th>
+            <th scope="col" class="participant-actions">Ações</th>
+            <th scope="col">Nome</th>
+            <th scope="col">Nick</th>
+            <th scope="col">Escolheu</th>
+            <th scope="col">Escolhido</th>
+            <th scope="col">Data</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup"></tbody>
+      </table>
     </div>
 
     <!-- Modal -->

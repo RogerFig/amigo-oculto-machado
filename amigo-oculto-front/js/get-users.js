@@ -20,6 +20,7 @@ function preencheTabela(pessoas) {
   tabelaLista.replaceChildren();
   pessoas.forEach((pessoa) => {
     const row = document.createElement("tr");
+    row.setAttribute("role", "row");
     const heading = document.createElement("th");
     heading.scope = "row";
     heading.textContent = pessoa.id;
@@ -37,8 +38,17 @@ function preencheTabela(pessoas) {
     remove.id = `btnDel_${pessoa.id}`;
     actions.append(edit, remove);
     row.append(heading, actions);
-    for (const value of [pessoa.nome_completo, pessoa.nick, pessoa.escolheu, pessoa.escolhido, pessoa.data]) {
+    const fields = [
+      ["Nome", pessoa.nome_completo],
+      ["Nick", pessoa.nick],
+      ["Escolheu", pessoa.escolheu],
+      ["Escolhido", pessoa.escolhido],
+      ["Data", pessoa.data],
+    ];
+    for (const [label, value] of fields) {
       const cell = document.createElement("td");
+      cell.setAttribute("data-label", label);
+      if (label === "Nome") cell.className = "participant-name";
       cell.textContent = value == null ? "" : String(value);
       row.append(cell);
     }
