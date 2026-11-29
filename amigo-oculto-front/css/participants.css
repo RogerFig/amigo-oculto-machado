@@ -4,7 +4,16 @@
 }
 
 #lista-pessoas thead .participant-id {
-  width: 3.5rem;
+  width: 4.75rem;
+}
+
+.participant-dialog {
+  width: min(40rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+}
+
+.participant-dialog::backdrop {
+  background-color: rgb(0 0 0 / 50%);
 }
 
 #lista-pessoas thead .participant-actions {

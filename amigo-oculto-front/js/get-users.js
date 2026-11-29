@@ -23,7 +23,12 @@ function preencheTabela(pessoas) {
     row.setAttribute("role", "row");
     const heading = document.createElement("th");
     heading.scope = "row";
-    heading.textContent = pessoa.id;
+    const select = document.createElement("input");
+    select.type = "checkbox";
+    select.className = "form-check-input me-1 participant-select";
+    select.value = pessoa.id;
+    select.setAttribute("aria-label", `Selecionar ${pessoa.nome_completo} (#${pessoa.id})`);
+    heading.append(select, document.createTextNode(String(pessoa.id)));
     const actions = document.createElement("td");
     actions.className = "participant-actions text-nowrap";
     const edit = document.createElement("i");

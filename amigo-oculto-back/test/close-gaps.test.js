@@ -4,6 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { runInNewContext } = require("node:vm");
 const { Pessoa, Par, Restricao, sequelize } = require("../models");
+const { Op } = require("sequelize");
 const router = require("../api");
 const { startServer } = require("../app");
 
@@ -42,6 +43,7 @@ test("all participant and restriction writes refuse an existing draw, without ch
     }],
     [Par, "count", async () => 1],
     [Pessoa, "create", async () => { writes++; }],
+    [Pessoa, "bulkCreate", async () => { writes++; }],
     [Pessoa, "update", async () => { writes++; }],
     [Pessoa, "destroy", async () => { writes++; }],
     [Restricao, "destroy", async () => { writes++; }],
@@ -50,6 +52,8 @@ test("all participant and restriction writes refuse an existing draw, without ch
       [route("post", "/"), { body: { nome_completo: "Novo", nick: "N" } }],
       [route("put", "/:id"), { params: { id: "1" }, body: { nome_completo: "Editado", nick: "E" } }],
       [route("delete", "/:id"), { params: { id: "1" } }],
+      [route("put", "/participantes/lote"), { body: { revisao: "a".repeat(64), participantes: [] } }],
+      [route("delete", "/participantes/lote"), { body: { ids: [1] } }],
       [route("post", "/restricao"), { body: { id_retira: 1, id_escolhidos: [] } }],
     ]) {
       const res = response();
@@ -57,6 +61,72 @@ test("all participant and restriction writes refuse an existing draw, without ch
       assert.equal(res.statusCode, 409);
     }
     assert.equal(writes, 0);
+  });
+});
+
+test("bulk participant changes use one transaction and refuse stale or invalid selections", async () => {
+  const tx = { LOCK: { UPDATE: "UPDATE" } };
+  const people = [
+    { id: 1, nome_completo: "Ana", nick: "Ana" },
+    { id: 2, nome_completo: "Beto", nick: "B" },
+    { id: 3, nome_completo: "Clara", nick: "C" },
+  ];
+  const writes = [];
+  await withMocks([
+    [sequelize, "transaction", async (callback) => callback(tx)],
+    [Pessoa, "findAll", async () => people],
+    [Par, "count", async () => 0],
+    [Pessoa, "update", async (values, options) => {
+      assert.equal(options.transaction, tx);
+      writes.push(["update", options.where.id, values]);
+    }],
+    [Pessoa, "bulkCreate", async (records, options) => {
+      assert.equal(options.transaction, tx);
+      for (const { nome_completo, nick, hash } of records) {
+        assert.match(hash, /^[a-f0-9]{64}$/);
+        writes.push(["create", nome_completo, nick]);
+      }
+    }],
+    [Restricao, "destroy", async ({ where, transaction }) => {
+      assert.equal(transaction, tx);
+      const [{ id_retira }, { id_escolhido }] = where[Op.or];
+      assert.deepEqual(id_retira, id_escolhido);
+      writes.push(["restrictions", id_retira[Op.in]]);
+    }],
+    [Pessoa, "destroy", async ({ where, transaction }) => {
+      assert.equal(transaction, tx);
+      writes.push(["delete", where.id[Op.in]]);
+    }],
+  ], async () => {
+    const get = response();
+    await route("get", "/participantes/lote")({}, get);
+    const { revisao } = get.body;
+    const participantes = [{ id: 1, nome_completo: "Ana Lima" }, people[2], { nome_completo: "Dora" }];
+
+    const stale = response();
+    const originalName = people[0].nome_completo;
+    people[0].nome_completo = "Ana Souza";
+    await route("put", "/participantes/lote")({ body: { revisao, participantes } }, stale);
+    assert.equal(stale.statusCode, 409);
+    people[0].nome_completo = originalName;
+
+    const invalid = response();
+    await route("delete", "/participantes/lote")({ body: { ids: [1, 999] } }, invalid);
+    assert.equal(invalid.statusCode, 409);
+    assert.deepEqual(writes, []);
+
+    const saved = response();
+    await route("put", "/participantes/lote")({ body: { revisao, participantes } }, saved);
+    assert.deepEqual(saved.body, { adicionados: 1, editados: 1, removidos: 1 });
+    assert.deepEqual(writes, [
+      ["update", 1, { nome_completo: "Ana Lima", nick: "Ana" }],
+      ["restrictions", [2]], ["delete", [2]], ["create", "Dora", "Dora"],
+    ]);
+
+    const deleted = response();
+    await route("delete", "/participantes/lote")({ body: { ids: [1, 3] } }, deleted);
+    assert.deepEqual(deleted.body, { removidos: 2 });
+    assert.deepEqual(writes.slice(-2), [["restrictions", [1, 3]], ["delete", [1, 3]]]);
   });
 });
 

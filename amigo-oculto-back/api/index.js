@@ -41,6 +41,24 @@ function validName(value) {
   return typeof value === "string" && Boolean(value.trim()) && value.length <= 255;
 }
 
+function newParticipant(nome_completo, nick) {
+  return { nome_completo, nick, escolheu: false, escolhido: false, hash: crypto.randomBytes(32).toString("hex") };
+}
+
+const rosterFields = ["id", "nome_completo", "nick"];
+const rosterOrder = [["id", "ASC"]];
+
+function rosterRevision(people) {
+  const roster = people.map(({ id, nome_completo, nick }) => [id, nome_completo, nick]);
+  return crypto.createHash("sha256").update(JSON.stringify(roster)).digest("hex");
+}
+
+async function removeParticipants(ids, transaction) {
+  const selected = { [Op.in]: ids };
+  await Restricao.destroy({ where: { [Op.or]: [{ id_retira: selected }, { id_escolhido: selected }] }, transaction });
+  await Pessoa.destroy({ where: { id: selected }, transaction });
+}
+
 function shortResultCode(person, key) {
   // Four bytes locate the participant; the 96-bit tag proves access to their current result link.
   const id = Buffer.alloc(4);
@@ -52,13 +70,13 @@ function shortResultCode(person, key) {
 async function whilePreparing(action) {
   return sequelize.transaction(async (transaction) => {
     const people = await Pessoa.findAll({
-      attributes: ["id", "escolheu", "escolhido"],
-      order: [["id", "ASC"]], transaction, lock: transaction.LOCK.UPDATE,
+      attributes: [...rosterFields, "escolheu", "escolhido"],
+      order: rosterOrder, transaction, lock: transaction.LOCK.UPDATE,
     });
     if (await Par.count({ transaction }) || people.some((person) => person.escolheu || person.escolhido)) {
       throw new ApiError(409, "O sorteio já foi realizado. Confirme um reset antes de alterar participantes ou restrições.");
     }
-    return action(transaction);
+    return action(transaction, people);
   });
 }
 
@@ -87,13 +105,7 @@ router.post("/", safeRoute(async (req, res) => {
 
   await whilePreparing((transaction) =>
     // Let MySQL's autoIncrement allocate the ID, even for concurrent requests.
-    Pessoa.create({
-      nome_completo: nome_completo.trim(),
-      nick: nick.trim(),
-      escolheu: false,
-      escolhido: false,
-      hash: crypto.randomBytes(32).toString("hex"),
-    }, { transaction })
+    Pessoa.create(newParticipant(nome_completo.trim(), nick.trim()), { transaction })
   );
   return res.status(201).json({ mensagem: "Usuário inserido com sucesso" });
 }));
@@ -104,10 +116,80 @@ router.delete("/:id", safeRoute(async (req, res) => {
   await whilePreparing(async (transaction) => {
     const person = await Pessoa.findByPk(id, { transaction });
     if (!person) throw new ApiError(404, "Participante não encontrado.");
-    await Restricao.destroy({ where: { [Op.or]: [{ id_retira: id }, { id_escolhido: id }] }, transaction });
-    await Pessoa.destroy({ where: { id }, transaction });
+    await removeParticipants([id], transaction);
   });
   return res.status(204).end();
+}));
+
+router.get("/participantes/lote", safeRoute(async (_req, res) => {
+  const participantes = await Pessoa.findAll({ attributes: rosterFields, order: rosterOrder });
+  return res.json({ participantes, revisao: rosterRevision(participantes) });
+}));
+
+router.put("/participantes/lote", safeRoute(async (req, res) => {
+  const { participantes, revisao } = req.body || {};
+  if (!Array.isArray(participantes) || typeof revisao !== "string" || !/^[a-f0-9]{64}$/.test(revisao)) {
+    throw new ApiError(400, "Lista de participantes inválida.");
+  }
+
+  const retainedIds = new Set();
+  const entries = participantes.map((entry, index) => {
+    const { id, nome_completo, nick } = entry || {};
+    if (!validName(nome_completo) || (nick !== undefined && !validName(nick)) ||
+        (id !== undefined && (!Number.isSafeInteger(id) || id <= 0 || retainedIds.has(id)))) {
+      throw new ApiError(400, `Participante ${index + 1} inválido ou com ID repetido. Confira o nome e o apelido.`);
+    }
+    if (id !== undefined) retainedIds.add(id);
+    return { id, nome_completo: nome_completo.trim(), nick: nick?.trim() };
+  });
+
+  const result = await whilePreparing(async (transaction, people) => {
+    if (rosterRevision(people) !== revisao) {
+      throw new ApiError(409, "A lista mudou. Guarde seu texto e reabra o editor antes de aplicar as alterações.");
+    }
+
+    const existing = new Map(people.map((person) => [person.id, person]));
+    for (const id of retainedIds) {
+      if (!existing.has(id)) throw new ApiError(400, `O ID ${id} não pertence a esta lista.`);
+    }
+
+    const removed = people.filter(({ id }) => !retainedIds.has(id)).map(({ id }) => id);
+    const added = [];
+    let edited = 0;
+    for (const entry of entries) {
+      const person = existing.get(entry.id);
+      if (!person) {
+        added.push(newParticipant(entry.nome_completo, entry.nick ?? entry.nome_completo));
+        continue;
+      }
+      const nick = entry.nick ?? person.nick;
+      if (person.nome_completo !== entry.nome_completo || person.nick !== nick) {
+        await Pessoa.update({ nome_completo: entry.nome_completo, nick }, { where: { id: person.id }, transaction });
+        edited++;
+      }
+    }
+    if (removed.length) await removeParticipants(removed, transaction);
+    if (added.length) await Pessoa.bulkCreate(added, { transaction });
+    return { adicionados: added.length, editados: edited, removidos: removed.length };
+  });
+  return res.json(result);
+}));
+
+router.delete("/participantes/lote", safeRoute(async (req, res) => {
+  const { ids } = req.body || {};
+  if (!Array.isArray(ids) || !ids.length || ids.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+      new Set(ids).size !== ids.length) {
+    throw new ApiError(400, "Seleção de participantes inválida.");
+  }
+
+  await whilePreparing(async (transaction, people) => {
+    const existing = new Set(people.map(({ id }) => id));
+    if (ids.some((id) => !existing.has(id))) {
+      throw new ApiError(409, "A seleção mudou. Atualize a lista e selecione novamente.");
+    }
+    await removeParticipants(ids, transaction);
+  });
+  return res.json({ removidos: ids.length });
 }));
 
 router.put("/:id", safeRoute(async (req, res) => {

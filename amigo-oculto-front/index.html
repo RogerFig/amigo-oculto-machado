@@ -15,7 +15,7 @@
       integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
       crossorigin="anonymous"
     />
-    <link rel="stylesheet" href="css/participants.css?v=2" />
+    <link rel="stylesheet" href="css/participants.css?v=3" />
   </head>
   <body>
     <nav
@@ -48,6 +48,12 @@
         >
           Adicionar
         </button>
+        <button id="openRosterEditor" class="btn btn-outline-success" type="button">
+          Editar lista em texto
+        </button>
+        <button id="openNamesExport" class="btn btn-outline-primary" type="button">
+          Exportar nomes
+        </button>
         <button id="btnRestricoes" class="btn btn-dark" type="button">
           Restrições
         </button>
@@ -59,6 +65,16 @@
           Reset
         </button>
       </div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <div class="form-check">
+          <input id="selectAllParticipants" class="form-check-input" type="checkbox" disabled />
+          <label class="form-check-label" for="selectAllParticipants">Selecionar todos</label>
+        </div>
+        <button id="removeSelectedParticipants" class="btn btn-outline-danger btn-sm" type="button" disabled>
+          Excluir selecionados
+        </button>
+      </div>
+      <p id="rosterActionStatus" class="text-start" role="status" aria-live="polite"></p>
       <p id="listStatus" role="status" aria-live="polite">Carregando participantes...</p>
       <table
         id="lista-pessoas"
@@ -79,6 +95,36 @@
         <tbody role="rowgroup"></tbody>
       </table>
     </div>
+
+    <dialog id="rosterEditor" class="participant-dialog border rounded p-3" aria-labelledby="rosterEditorTitle">
+      <h2 id="rosterEditorTitle" class="h5">Editar lista de participantes</h2>
+      <p id="rosterEditorHelp">
+        Mantenha o número entre colchetes para preservar o cadastro e o link.
+        Para adicionar, escreva <code>Nome | Apelido</code> em uma nova linha (o apelido é opcional).
+        Para excluir, apague a linha inteira. Use <code>\|</code> para escrever uma barra vertical no nome ou apelido.
+      </p>
+      <form id="rosterEditorForm">
+        <label for="rosterText" class="form-label">Um participante por linha</label>
+        <textarea id="rosterText" class="form-control font-monospace" rows="10" aria-describedby="rosterEditorHelp" disabled></textarea>
+        <p id="rosterEditorStatus" class="mt-2" role="status" aria-live="polite"></p>
+        <div class="d-flex flex-wrap justify-content-end gap-2">
+          <button type="button" class="btn btn-secondary" data-close-participant-dialog>Fechar</button>
+          <button id="saveRoster" type="submit" class="btn btn-success" disabled>Salvar lista</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="namesExport" class="participant-dialog border rounded p-3" aria-labelledby="namesExportTitle">
+      <h2 id="namesExportTitle" class="h5">Exportar nomes</h2>
+      <label for="exportedNames" class="form-label">Somente os nomes, um por linha</label>
+      <textarea id="exportedNames" class="form-control" rows="10" readonly></textarea>
+      <p id="namesExportStatus" class="mt-2" role="status" aria-live="polite"></p>
+      <div class="d-flex flex-wrap justify-content-end gap-2">
+        <button type="button" class="btn btn-secondary" data-close-participant-dialog>Fechar</button>
+        <button id="downloadNames" type="button" class="btn btn-outline-primary" disabled>Baixar .txt</button>
+        <button id="copyNames" type="button" class="btn btn-primary" disabled>Copiar nomes</button>
+      </div>
+    </dialog>
 
     <!-- Modal -->
     <div
@@ -160,7 +206,8 @@
     <script src="js/geral.js"></script>
     <script src="js/auth-client.js"></script>
     <script src="js/util.js"></script>
-    <script src="js/get-users.js?v=2"></script>
+    <script src="js/get-users.js?v=3"></script>
+    <script src="js/participants-tools.js"></script>
     <script src="js/post-users.js"></script>
     <script src="js/delete-user.js"></script>
     <script src="js/edit-user.js"></script>
