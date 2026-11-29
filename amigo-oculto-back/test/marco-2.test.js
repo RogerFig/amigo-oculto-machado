@@ -87,7 +87,8 @@ test("admin tables render untrusted names, nicks and hashes as text rather than 
   for (const file of ["get-users.js", "get-simple-list.js", "restricoes.js"]) {
     const table = render(file, people);
     assert.equal(table.children.length, 1, file);
-    assert.equal(table.children[0].children[1].textContent, payload, file);
+    const nameColumn = file === "get-users.js" ? 2 : 1;
+    assert.equal(table.children[0].children[nameColumn].textContent, payload, file);
     assert.ok(table.textContent.includes(payload), file);
   }
   const listing = render("get-simple-list.js", people);
@@ -99,6 +100,15 @@ test("admin tables render untrusted names, nicks and hashes as text rather than 
   assert.equal(label.children[0].checked, true);
   assert.equal(label.children[0].disabled, true);
   assert.equal(label.textContent, ` ${payload}`);
+});
+
+test("the participant table puts actions first and omits the link hash", () => {
+  const hash = "ab".repeat(32);
+  const table = render("get-users.js", [{ id: 7, nome_completo: "Teste", nick: "T", hash }]);
+  const row = table.children[0];
+  assert.equal(row.children.length, 7);
+  assert.deepEqual(row.children[1].children.map((action) => action.id), ["btnEdt_7", "btnDel_7"]);
+  assert.ok(!table.textContent.includes(hash));
 });
 
 test("new participant links use random tokens without changing existing hashes", async () => {

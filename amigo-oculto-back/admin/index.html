@@ -37,53 +37,46 @@
       </div>
     </nav>
     <div class="container text-center">
-      <div class="row">
-        <div class="col-md-9">
-          <p id="listStatus" role="status" aria-live="polite">Carregando participantes...</p>
-          <div class="table-responsive">
-            <table
-              id="lista-pessoas"
-              class="table table-light table-striped table-hover"
-            >
-              <thead>
-                <tr class="table-dark">
-                  <th scope="col">#</th>
-                  <th scope="col">Nome</th>
-                  <th scope="col">Nick</th>
-                  <th scope="col">Escolheu</th>
-                  <th scope="col">Escolhido</th>
-                  <th scope="col">Data</th>
-                  <th scope="col">Hash</th>
-                  <th scope="col">Ações</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="d-grid gap-2 col-6 mx-auto">
-            <button
-              id="in-user"
-              class="btn btn-success"
-              type="button"
-              data-bs-toggle="modal"
-              data-bs-target="#staticBackdrop"
-            >
-              Adicionar
-            </button>
-            <button id="btnRestricoes" class="btn btn-dark" type="button">
-              Restrições
-            </button>
-            <a href="listagem.html" class="btn btn-primary">Listagem e links</a>
-            <button id="btnSortear" class="btn btn-info" type="button">
-              Sortear
-            </button>
-            <button id="btnReset" class="btn btn-danger" type="button">
-              Reset
-            </button>
-          </div>
-        </div>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+        <button
+          id="in-user"
+          class="btn btn-success"
+          type="button"
+          data-bs-toggle="modal"
+          data-bs-target="#staticBackdrop"
+        >
+          Adicionar
+        </button>
+        <button id="btnRestricoes" class="btn btn-dark" type="button">
+          Restrições
+        </button>
+        <a href="listagem.html" class="btn btn-primary">Listagem e links</a>
+        <button id="btnSortear" class="btn btn-info" type="button">
+          Sortear
+        </button>
+        <button id="btnReset" class="btn btn-danger" type="button">
+          Reset
+        </button>
+      </div>
+      <p id="listStatus" role="status" aria-live="polite">Carregando participantes...</p>
+      <div class="table-responsive">
+        <table
+          id="lista-pessoas"
+          class="table table-light table-striped table-hover align-middle"
+        >
+          <thead>
+            <tr class="table-dark">
+              <th scope="col">#</th>
+              <th scope="col">Ações</th>
+              <th scope="col">Nome</th>
+              <th scope="col">Nick</th>
+              <th scope="col">Escolheu</th>
+              <th scope="col">Escolhido</th>
+              <th scope="col">Data</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
       </div>
     </div>
 

@@ -23,13 +23,8 @@ function preencheTabela(pessoas) {
     const heading = document.createElement("th");
     heading.scope = "row";
     heading.textContent = pessoa.id;
-    row.append(heading);
-    for (const value of [pessoa.nome_completo, pessoa.nick, pessoa.escolheu, pessoa.escolhido, pessoa.data, pessoa.hash]) {
-      const cell = document.createElement("td");
-      cell.textContent = value == null ? "" : String(value);
-      row.append(cell);
-    }
     const actions = document.createElement("td");
+    actions.className = "text-nowrap";
     const edit = document.createElement("i");
     edit.className = "fas fa-edit fa-lg botao-editar";
     edit.style.marginRight = "4px";
@@ -41,7 +36,12 @@ function preencheTabela(pessoas) {
     remove.style.marginLeft = "4px";
     remove.id = `btnDel_${pessoa.id}`;
     actions.append(edit, remove);
-    row.append(actions);
+    row.append(heading, actions);
+    for (const value of [pessoa.nome_completo, pessoa.nick, pessoa.escolheu, pessoa.escolhido, pessoa.data]) {
+      const cell = document.createElement("td");
+      cell.textContent = value == null ? "" : String(value);
+      row.append(cell);
+    }
     tabelaLista.append(row);
   });
 }
